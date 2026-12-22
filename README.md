@@ -18,7 +18,7 @@
 ![WebGL](https://img.shields.io/badge/WebGL-990000?style=for-the-badge&logo=webgl&logoColor=white)
 
 <!-- Project meta -->
-![License](https://img.shields.io/badge/License-MIT-8A2BE2?style=for-the-badge)
+![License](https://img.shields.io/badge/License-GPL--3.0--or--later-8A2BE2?style=for-the-badge)
 [![Discord](https://img.shields.io/badge/Discord-Foxhearth-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://foxhearth.com/discord)
 [![foxhearth.com](https://img.shields.io/badge/foxhearth.com-project_page-E8702A?style=for-the-badge)](https://foxhearth.com/projects/trove-bp)
 [![Open](https://img.shields.io/badge/Open-in_browser-F4B042?style=for-the-badge)](https://aallynreed.github.io/Trove-BP/)
@@ -87,7 +87,7 @@ Current Chrome, Edge, Firefox and Safari with WebGL. **Open folder** uses the br
 
 ## License
 
-[MIT](LICENSE). three.js (r134) and fflate are bundled under their own MIT licenses.
+[GPL-3.0-or-later](LICENSE). Copyright (C) 2026 Aallyn. three.js (r134) and fflate are bundled under their own MIT licenses.
 
 ## Trademarks
 

@@ -2,7 +2,7 @@
   "name": "trove-bp",
   "version": "0.1.0",
   "description": "View and edit Trove voxel models (.blueprint) in the browser.",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "type": "module",
   "engines": {
