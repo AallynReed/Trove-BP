@@ -1,8 +1,8 @@
 // The kiwib voxel tables: v3/v4 records and the v5 grid, plus the render material model.
 import { fdiv, fmod, i32At, u16At, u32At, uleb, svarint, writeUleb, writeSvarint, pushU16, pushU32, pushI32 } from './bytes.js';
+import { look } from './kinds.js';
 
 export const MAGIC = [0x6b, 0x69, 0x77, 0x69, 0x62];
-const AUTHORED = [21, 18, 54, 55, 56, 24];
 
 export function version(data) {
   if (data.length < 9) return null;
@@ -64,7 +64,7 @@ export function decodeV34(data, ver) {
   }
   const size = [mx[0] - mn[0] + 1, mx[1] - mn[1] + 1, mx[2] - mn[2] + 1];
   const voxels = rec.voxels.map((v) => ({ ...v, x: v.x - mn[0], y: v.y - mn[1], z: v.z - mn[2] }));
-  return { version: ver, size, pos: size.map((s) => -fdiv(s, 2)), voxels, entityStart: rec.end, offset: mn };
+  return { version: ver, size, pos: mn, voxels, entityStart: rec.end, offset: mn };
 }
 
 export function decodeV5(body) {
@@ -76,23 +76,14 @@ export function decodeV5(body) {
   return { version: 5, size: [t.h[3], t.h[4], t.h[5]], pos: [t.h[0], t.h[1], t.h[2]], voxels: t.voxels, entityStart: t.end, offset: [0, 0, 0] };
 }
 
-// Render material for a voxel: [r, g, b, kind, level, spec]; kind 0 solid, 1 glass, 2 glow, 3 glow-glass.
-export function materialFor(r, g, b, w, t) {
-  if (!AUTHORED.includes(t) && Math.max(r, g, b) <= 24) {
-    [r, g, b] = ({ 1: [150, 130, 100], 2: [40, 170, 0], 3: [120, 120, 120], 4: [110, 78, 165], 79: [185, 194, 197], 100: [220, 222, 225], 174: [232, 33, 70] })[t] || [110, 110, 110];
-  }
-  const kind = t === 55 ? 2 : t === 56 ? 3 : t === 18 || t === 54 ? 1 : 0;
-  const wc = Math.min(w, 7);
-  const level = kind === 1 || kind === 3 ? 16 + 32 * wc : 255;
-  return [r, g, b, kind, level, kind === 0 ? wc : 0];
-}
+export { look as materialFor };
 
 // One cell per position: the last voxel's material wins, the first one's slot is kept.
 export function renderCells(voxels) {
   const at = new Map();
   const out = [];
   for (const v of voxels) {
-    const [r, g, b, kind, level, spec] = materialFor(v.r, v.g, v.b, v.w, v.ty);
+    const [r, g, b, kind, level, spec] = look(v.r, v.g, v.b, v.w, v.ty);
     const cell = { x: v.x, y: v.y, z: v.z, r, g, b, kind, level, spec };
     const key = v.x + ',' + v.y + ',' + v.z;
     const i = at.get(key);

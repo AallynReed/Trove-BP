@@ -1,5 +1,6 @@
 // The Blueprint Editor UI. Every file stays in this tab: the engine runs in-page through call().
 import { call } from '../engine/api.js';
+import { LIQUID, look } from '../engine/kinds.js';
 import { esc } from '../app/dom.js';
 import { VoxelScene } from './voxel-scene.js';
 
@@ -494,12 +495,11 @@ function renderReport() {
 
 function reshade(i, payload) {
   var d = payload || state.data;
-  var t = d.type[i], w = d.w[i];
-  var glass = (t === 18 || t === 54 || t === 56);
-  var glow = (t === 55 || t === 56);
-  d.kind[i] = glow ? (glass ? 3 : 2) : (glass ? 1 : 0);
-  d.level[i] = glass ? (16 + 32 * Math.max(0, Math.min(w, 7))) : 255;
-  d.spec[i] = (d.kind[i] === 0) ? Math.max(0, Math.min(w, 7)) : 0;
+  var m = look(d.rgb[i] >> 16, (d.rgb[i] >> 8) & 255, d.rgb[i] & 255, d.w[i], d.type[i]);
+  d.kind[i] = m[3];
+  // rgb holds what is shown, so the height of a liquid can't be read from it.
+  if (m[3] !== LIQUID) d.level[i] = m[4];
+  d.spec[i] = m[5];
 }
 
 function applyTo(i, change, batch) {
@@ -1856,7 +1856,7 @@ function renderMeta() {
   if (s.procedural) {
     notes.push(s.procedural.toLocaleString() + ' voxel'
       + (s.procedural === 1 ? ' is' : 's are') + ' coloured by the game at runtime'
-      + ' (terrain and the like), so repainting them here would have no effect in game.');
+      + ' (terrain, liquids and the like), so repainting them here would have no effect in game.');
   }
   var other = s.locked - s.placeholders;
   if (other > 0) {
@@ -1865,7 +1865,7 @@ function renderMeta() {
   }
   if (s.entities) {
     notes.push(s.entities.toLocaleString() + ' placed object'
-      + (s.entities === 1 ? '' : 's') + ' travel with the model untouched.');
+      + (s.entities === 1 ? '' : 's') + ' stay on their voxels, and go only if those do.');
   }
 
   var a = state.data.attachment;
@@ -1875,9 +1875,6 @@ function renderMeta() {
     notes.push('Attaches at ' + a.join(', ') + (outside
       ? ' — outside the model, which is right for a hat or mask: the gap is where the head goes.'
       : ' — the pink marker in the view, where the game grips it.'));
-  } else if (state.data.version !== 5) {
-    notes.push('This is an older blueprint (v' + state.data.version + '), which stores no '
-      + 'attachment point, so there is none to show.');
   }
   var box = $('bpe-notes');
   box.innerHTML = notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');

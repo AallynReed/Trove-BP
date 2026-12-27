@@ -99,7 +99,7 @@ function message(text, error) {
   el.classList.toggle('error', !!error);
 }
 
-const KIND_NAMES = ['solid', 'glass', 'glowing', 'glowing glass'];
+const KIND_NAMES = ['solid', 'glass', 'glowing', 'glowing glass', 'liquid', 'not drawn in game'];
 
 async function select(i) {
   if (i < 0 || i >= state.files.length) return;
@@ -119,8 +119,8 @@ async function select(i) {
     const data = await pack(new Uint8Array(await file.arrayBuffer()));
     if (seq !== state.seq) return;
     message('');
-    const counts = [0, 0, 0, 0];
-    for (let k = 0; k < data.count; k++) counts[data.kind[k]]++;
+    const counts = KIND_NAMES.map(() => 0);
+    for (let k = 0; k < data.count; k++) if (data.kind[k] < counts.length) counts[data.kind[k]]++;
     const kinds = counts.map((n, k) => (n && k ? `${n.toLocaleString()} ${KIND_NAMES[k]}` : '')).filter(Boolean);
     $('model-meta').textContent = [`${data.count.toLocaleString()} voxels`, data.size.join('×'), `v${data.version}`, ...kinds].join(' · ');
     state.viewer = buildViewer($('viewer-stage'), data, file.name.replace(/\.blueprint$/i, ''));

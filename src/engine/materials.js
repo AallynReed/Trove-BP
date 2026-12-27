@@ -1,6 +1,7 @@
 // The (type, w) material model the editor edits.
 import { roundHalfEven } from './bytes.js';
-import { specularRgb, typeIndex, typeRgb } from './qb.js';
+import { NAMES, hasOwnColour, isDrawn } from './kinds.js';
+import { specularRgb, typeRgb } from './qb.js';
 
 export const PALETTE = [
   [21, 'Solid', 'solid'],
@@ -13,35 +14,29 @@ export const SPECULAR_NAMES = ['Rough', 'Metal', 'Water', 'Iridescent', 'Waxy', 
 export const NO_SPECULAR = 55;
 export const GLASS_LEVELS = 8;
 export const PLACEHOLDER_TYPE = 39;
-const AUTHORED = [21, 18, 54, 55, 56, 24];
-
-const INTERNAL_NAMES = {
-  1: 'Terrain (dirt)', 2: 'Terrain (grass)', 3: 'Terrain (stone)', 4: 'Terrain (shadow)', 24: 'Placeable colour',
-  28: 'Decorative', 38: 'Trigger', 39: 'Deco placeholder', 59: 'Attachment', 79: 'Terrain (ice)', 94: 'Collision',
-  100: 'Terrain (snow)', 174: 'Terrain (lava)',
-};
 
 const entry = (t) => PALETTE.find((p) => p[0] === t) || null;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export const alphaForW = (w) => 16 + 32 * clamp(w, 0, GLASS_LEVELS - 1);
+export const alphaForW = (w) => 16 + 32 * (w & 7);
 const opacityPct = (w) => roundHalfEven((alphaForW(w) / 255) * 100);
 
-export function isProcedural(t, r, g, b) {
-  return !AUTHORED.includes(t) && Math.max(r, g, b) <= 24;
-}
+// The game ignores the stored colour of these.
+export const isProcedural = (t) => !hasOwnColour(t);
 
 export const classOf = (t) => (entry(t) ? entry(t)[2] : 'solid');
 export const isEditable = (t) => !!entry(t);
 
-export function describe(t, w) {
+export function describe(t, wRaw) {
+  const w = wRaw & 7;
   const e = entry(t);
   if (e) {
     if (e[2] === 'glass') return `${e[1]} - ${opacityPct(w)}% opacity`;
     if (t === NO_SPECULAR) return w === 0 ? e[1] : `${e[1]} - unused finish ${w}`;
     return `${e[1]} - ${SPECULAR_NAMES[w] ?? `finish ${w}`}`;
   }
-  return INTERNAL_NAMES[t] ? `${INTERNAL_NAMES[t]} (type ${t})` : `Unknown type ${t}`;
+  const name = NAMES[t] ? `${NAMES[t]} (type ${t})` : `Type ${t}`;
+  return isDrawn(t) ? name : `${name} - not drawn in game`;
 }
 
 const hex = (rgb) => '#' + rgb.map((c) => c.toString(16).padStart(2, '0')).join('');
@@ -62,7 +57,7 @@ export function palette() {
         return { w, label: name, qb_map: '_s', qb: q ? hex(q) : null };
       });
     }
-    const q = typeRgb(typeIndex(t));
+    const q = typeRgb(t);
     return { type: t, label, class: cls, options, qb_map: '_t', qb: q ? hex(q) : null };
   });
   return { types, glass_levels: GLASS_LEVELS };
