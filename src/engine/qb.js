@@ -2,18 +2,34 @@
 import { Fault, commas, fault, fdiv, fmod, pushU32 } from './bytes.js';
 import { EMPTY_ENTITIES, attachment, encode } from './codec.js';
 import { materialFor } from './format.js';
+import { isDrawn } from './kinds.js';
 import { alphaForW, classOf, describe, isProcedural } from './materials.js';
 
 const QB_VERSION = 257, CODEFLAG = 2, NEXTSLICEFLAG = 6;
 export const ATTACHMENT_RGB = [255, 0, 255];
-const MAX_MAPPED_SPECULAR = 4;
-const VALID_ALPHA = [16, 48, 80, 112, 144, 176, 208, 240, 255];
-const TYPES = [21, 18, 54, 55, 56];
-const TYPE_RGB = [[255, 255, 255], [128, 128, 128], [64, 64, 64], [255, 0, 0], [255, 255, 0]];
-const SPEC_RGB = [[128, 0, 0], [0, 128, 0], [0, 0, 128], [128, 128, 0], [128, 0, 128]];
+const WHITE = [255, 255, 255];
+const SPEC_RGB = [[128, 0, 0], [0, 128, 0], [0, 0, 128], [128, 128, 0], [128, 0, 128], [0, 128, 128]];
+const OTHER_ALPHA = 3;
 
-export const typeIndex = (t) => (TYPES.includes(t) ? TYPES.indexOf(t) : null);
-export const typeRgb = (i) => TYPE_RGB[i] || null;
+// The colours of the _t map: [colour, type], and for dirt, grass, stone and ice the stored value that picks their look.
+const TYPE_MAP = [
+  [0xffffff, 21], [0xfffeff, 23], [0xfffdff, 24], [0x808080, 18], [0x404040, 54], [0xff0000, 55], [0xffff00, 56], [0xff8000, 28],
+  [0x00c800, 2, 2], [0x00c900, 2, 0], [0x00ca00, 2, 1], [0x00cb00, 2, 6], [0x00cc00, 2, 4], [0x00cd00, 2, 5], [0x00ce00, 100],
+  [0x00cf00, 2, 7], [0x00d000, 2, 9], [0x00d100, 2, 10],
+  [0x966432, 1, 2], [0x976432, 1, 0], [0x986432, 1, 1], [0x996432, 1, 5], [0x9a6432, 1, 3], [0x9b6432, 1, 4], [0x9c6432, 102, 1],
+  [0x9d6432, 1, 7], [0x9e6432, 1, 6], [0x9f6432, 1, 8], [0xa06432, 1, 9], [0xa16432, 1, 16], [0xa26432, 1, 17], [0xa36432, 1, 18],
+  [0x5a5a64, 3, 2], [0x5a5a65, 3, 0], [0x5a5a66, 3, 1], [0x5a5a67, 3, 5], [0x5a5a68, 3, 3], [0x5a5a69, 3, 4], [0x5a5a6a, 3, 6],
+  [0x5a5a6b, 3, 8], [0x5a5a6c, 3, 7], [0x5a5a6d, 3, 9], [0x5a5a6e, 3, 10],
+  [0x391589, 1, 13], [0xa14050, 1, 14], [0xc7da82, 1, 15], [0x152e89, 1, 19],
+];
+const pack = (c) => (c[0] << 16) | (c[1] << 8) | c[2];
+const unpack = (n) => [n >> 16, (n >> 8) & 255, n & 255];
+const TYPE_OF = new Map(TYPE_MAP.map(([n, type, value]) => [n, { type, value }]));
+
+export function typeRgb(t, value = 0) {
+  const row = TYPE_MAP.find(([, type, v]) => type === t && (v === undefined || v === value));
+  return row ? unpack(row[0]) : null;
+}
 export const specularRgb = (w) => SPEC_RGB[w] || null;
 
 const qbErr = fault('qb');
@@ -155,54 +171,47 @@ export function write(cells, [sx, sy, sz], name, pos) {
 // The four authoring files (base, _a, _s, _t) for a decoded blueprint.
 export function fromBlueprint(doc, stem) {
   const attach = attachment(doc);
-  let mn = [0, 0, 0];
-  let [sx, sy, sz] = doc.size;
-  if (attach) {
-    mn = attach.map((a) => Math.min(a, 0));
-    sx = Math.max(sx, attach[0] + 1) - mn[0];
-    sy = Math.max(sy, attach[1] + 1) - mn[1];
-    sz = Math.max(sz, attach[2] + 1) - mn[2];
-  }
+  const mn = attach.map((a) => Math.min(a, 0));
+  const [sx, sy, sz] = doc.size.map((s, k) => Math.max(s, attach[k] + 1) - mn[k]);
   const qx = (x) => sx - 1 - (x - mn[0]);
   const maps = [new Map(), new Map(), new Map(), new Map()];
   let droppedSpec = 0;
   const unmapped = new Map();
   const rough = specularRgb(0);
+  let undrawn = 0;
   for (const v of doc.voxels) {
+    if (!isDrawn(v.ty)) { undrawn++; continue; }
     const k = key(qx(v.x), v.y - mn[1], v.z - mn[2]);
-    const t = v.ty, w = v.w;
+    const t = v.ty, w = v.w & 7;
     let rgb = [v.r, v.g, v.b];
-    if (isProcedural(t, v.r, v.g, v.b)) rgb = materialFor(v.r, v.g, v.b, v.w, t).slice(0, 3);
+    if (isProcedural(t)) rgb = materialFor(v.r, v.g, v.b, v.w, t).slice(0, 3);
     maps[0].set(k, rgb);
-    let index = typeIndex(t);
-    if (index === null) { unmapped.set(t, (unmapped.get(t) || 0) + 1); index = 0; }
-    maps[3].set(k, typeRgb(index) || [255, 255, 255]);
+    const type = typeRgb(t, pack([v.r, v.g, v.b]));
+    if (!type) unmapped.set(t, (unmapped.get(t) || 0) + 1);
+    maps[3].set(k, type || WHITE);
     if (classOf(t) === 'glass') {
       const level = alphaForW(w);
       maps[1].set(k, [level, level, level]);
-      maps[2].set(k, rough);
+      maps[2].set(k, WHITE);
     } else {
-      maps[1].set(k, [255, 255, 255]);
-      if (w > MAX_MAPPED_SPECULAR) { droppedSpec++; maps[2].set(k, rough); } else maps[2].set(k, specularRgb(w) || rough);
+      maps[1].set(k, WHITE);
+      const finish = specularRgb(w);
+      if (!finish) droppedSpec++;
+      maps[2].set(k, finish || rough);
     }
   }
-  let akey = [0, 0, 0], pos = [0, 0, 0];
-  if (attach) {
-    akey = [qx(attach[0]), attach[1] - mn[1], attach[2] - mn[2]];
-    for (const m of maps) m.set(key(...akey), ATTACHMENT_RGB);
-    pos = [-akey[0], -akey[1], -akey[2]];
-  }
+  const akey = [qx(attach[0]), attach[1] - mn[1], attach[2] - mn[2]];
+  for (const m of maps) m.set(key(...akey), ATTACHMENT_RGB);
+  const pos = akey.map((a) => 0 - a);
   const size = [sx, sy, sz];
   const names = [stem, `${stem}_a`, `${stem}_s`, `${stem}_t`];
   const files = names.map((n, i) => [`${n}.qb`, write(maps[i], size, n, pos)]);
 
   const notes = [];
-  if (attach) notes.push(`The attachment point is written as a magenta voxel at (${akey[0]}, ${akey[1]}, ${akey[2]}) in all four files.`);
-  else if (doc.version !== 5) {
-    notes.push(`This is a v${doc.version} blueprint, which stores no attachment point, so none was written. Add a magenta (255, 0, 255) voxel where the model should be held before compiling it back.`);
-  }
+  notes.push(`The attachment point is written as a magenta voxel at (${akey[0]}, ${akey[1]}, ${akey[2]}) in all four files.`);
+  if (undrawn) notes.push(`${commas(undrawn)} voxel${undrawn !== 1 ? 's' : ''} that the game never draws ${undrawn !== 1 ? 'were' : 'was'} left out. The .blueprint you exported from still has them.`);
   if (droppedSpec > 0) {
-    notes.push(`${commas(droppedSpec)} solid voxel${droppedSpec !== 1 ? 's' : ''} use a specular finish beyond the five the material maps can express, and were written as rough. Re-importing this .qb will not bring them back.`);
+    notes.push(`${commas(droppedSpec)} solid voxel${droppedSpec !== 1 ? 's' : ''} use a specular finish beyond the six the material maps can express, and were written as rough. Re-importing this .qb will not bring them back.`);
   }
   if (unmapped.size) {
     const total = [...unmapped.values()].reduce((a, b) => a + b, 0);
@@ -226,6 +235,25 @@ function classify(files) {
   return out;
 }
 
+const AROUND = [[0, 0, -1], [-1, 0, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], [0, -1, 0]];
+
+// The marker is only a mark: like in the game, the model and each map have there what most of the cells around it have.
+function fillMarkers(cells) {
+  const filled = new Cells();
+  for (const { c, rgb } of cells.items()) {
+    if (!same(rgb, ATTACHMENT_RGB)) { filled.set(c, rgb); continue; }
+    const counts = new Map();
+    for (const by of AROUND) {
+      const near = cells.get([c[0] + by[0], c[1] + by[1], c[2] + by[2]]);
+      if (near && !same(near, ATTACHMENT_RGB)) counts.set(pack(near), (counts.get(pack(near)) || 0) + 1);
+    }
+    let most = null;
+    for (const [colour, n] of counts) if (!most || n > most[1]) most = [colour, n];
+    if (most) filled.set(c, unpack(most[0]));
+  }
+  return filled;
+}
+
 // [name, bytes][] -> [v5 blueprint bytes, summary].
 export async function toBlueprint(files) {
   const parts = classify(files);
@@ -240,7 +268,7 @@ export async function toBlueprint(files) {
     if (msize[0] !== size[0] || msize[1] !== size[1] || msize[2] !== size[2]) {
       throw qbErr(`The ${k.toUpperCase()} map is ${msize.join('x')} but the model is ${size.join('x')}. Material maps have to match the model exactly.`);
     }
-    maps[k] = m;
+    maps[k] = fillMarkers(m);
   }
   const items = cells.items();
   const marker = items.find((e) => same(e.rgb, ATTACHMENT_RGB));
@@ -250,37 +278,32 @@ export async function toBlueprint(files) {
     const [dx, dy, dz] = basePos;
     if (dx <= 0 && dy <= 0 && dz <= 0 && (dx || dy || dz) && -dx < size[0] && -dy < size[1] && -dz < size[2]) attach = [-dx, -dy, -dz];
   }
-  let filledMarker = null;
-  if (attach) {
-    const [ax, ay, az] = attach;
-    filledMarker = [[ax + 1, ay, az], [ax - 1, ay, az], [ax, ay + 1, az], [ax, ay - 1, az], [ax, ay, az + 1], [ax, ay, az - 1]]
-      .find((c) => { const v = cells.get(c); return v && !same(v, ATTACHMENT_RGB); }) || null;
-  }
-  const sorted = items.slice().sort((a, b) => a.c[2] - b.c[2] || a.c[1] - b.c[1] || a.c[0] - b.c[0]);
+  const source = fromMarker ? 'marker' : attach ? 'offset' : null;
+  // Without either, the game holds a model in the middle of its matrix, at the bottom.
+  const held = attach || [size[0] - 1 - fdiv(size[0], 2), 0, fdiv(size[2], 2)];
+  const sorted = fillMarkers(cells).items().sort((a, b) => a.c[2] - b.c[2] || a.c[1] - b.c[1] || a.c[0] - b.c[0]);
   let unknownAlpha = 0, unknownType = 0, unknownSpec = 0;
   const voxels = [];
-  for (const { c, rgb: rgb0 } of sorted) {
-    let rgb = rgb0, src = c;
-    if (same(rgb, ATTACHMENT_RGB)) {
-      if (filledMarker && same(src, attach)) { rgb = cells.get(filledMarker) || rgb; src = filledMarker; } else continue;
+  for (const { c, rgb: stored } of sorted) {
+    let rgb = stored, ty = 21;
+    const tc = maps.t && maps.t.get(c);
+    if (tc) {
+      const known = TYPE_OF.get(pack(tc));
+      if (known) {
+        ty = known.type;
+        if (known.value !== undefined) rgb = unpack(known.value);
+      } else unknownType++;
     }
-    let index = 0;
-    const tc = maps.t && maps.t.get(src);
-    if (tc && !same(tc, ATTACHMENT_RGB)) {
-      const i = TYPE_RGB.findIndex((r) => same(r, tc));
-      if (i >= 0) index = i; else unknownType++;
-    }
-    const ty = TYPES[index];
     let w = 0;
     if (classOf(ty) === 'glass') {
-      const ac = maps.a && maps.a.get(src);
-      if (ac && !same(ac, ATTACHMENT_RGB)) {
-        if (ac[0] === ac[1] && ac[1] === ac[2] && VALID_ALPHA.includes(ac[0])) w = ac[0] === 255 ? 0 : Math.max(0, Math.min(7, fdiv(ac[0] - 16, 32)));
-        else { unknownAlpha++; w = 3; }
+      const ac = maps.a && maps.a.get(c);
+      if (ac) {
+        if (ac[0] === ac[1] && ac[1] === ac[2] && ac[0] % 32 === 16) w = (ac[0] - 16) / 32;
+        else { unknownAlpha++; w = OTHER_ALPHA; }
       }
     } else {
-      const sc = maps.s && maps.s.get(src);
-      if (sc && !same(sc, ATTACHMENT_RGB) && !same(sc, [255, 255, 255])) {
+      const sc = maps.s && maps.s.get(c);
+      if (sc && !same(sc, WHITE)) {
         const i = SPEC_RGB.findIndex((r) => same(r, sc));
         if (i >= 0) w = i; else unknownSpec++;
       }
@@ -294,13 +317,13 @@ export async function toBlueprint(files) {
   }
   const tight = [0, 1, 2].map((k) => hi[k] - lo[k] + 1);
   for (const v of voxels) { v.x = tight[0] - 1 - (v.x - lo[0]); v.y -= lo[1]; v.z -= lo[2]; }
-  const pos = attach ? [-(tight[0] - 1 - (attach[0] - lo[0])), -(attach[1] - lo[1]), -(attach[2] - lo[2])] : [-fdiv(tight[0], 2), 0, -fdiv(tight[2], 2)];
+  const pos = [held[0] - hi[0], lo[1] - held[1], lo[2] - held[2]];
   const data = await encode(voxels, 5, pos, EMPTY_ENTITIES, [0, 0, 0], tight);
   return [data, {
     voxels: voxels.length,
     size: tight,
     attachment: attach ? [attach[0] - lo[0], attach[1] - lo[1], attach[2] - lo[2]] : null,
-    attachment_source: fromMarker ? 'marker' : attach ? 'offset' : null,
+    attachment_source: source,
     maps: Object.keys(maps).sort(),
     unknown_type: unknownType,
     unknown_alpha: unknownAlpha,
