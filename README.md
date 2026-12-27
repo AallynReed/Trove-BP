@@ -27,7 +27,7 @@
 
 View and edit Trove's voxel models (`.blueprint`) in the browser. Open a folder of blueprints to turn them around in 3D, or switch to Edit to recolour a model, change its materials, build onto it and download it again. Everything runs on your machine, and nothing gets uploaded.
 
-The decoder and editor reproduce how Trove reads and writes blueprints. The decoder was checked file by file against the reference implementation on all 73,987 blueprints the game ships, and every editing operation on a sample of 924 of them. They started as the blueprint viewer and Blueprint Editor in [KiwiAPI](https://github.com/AallynReed/KiwiAPI), where a server did the decoding; here it all happens in the page.
+The decoder and editor reproduce how Trove reads and writes blueprints. Models are drawn by the game's own rules for block colours, finishes, glass, liquids and corner shading. They started as the blueprint viewer and Blueprint Editor in [KiwiAPI](https://github.com/AallynReed/KiwiAPI), where a server did the decoding; here it all happens in the page.
 
 ## Features
 
