@@ -1,6 +1,223 @@
 {
   "tiny-v3": {
+    "apply_hex": "8c3e7a5a1676914bf90ce86efd8a447243d8c0b592ee160ff3c55446e7c3299e",
+    "apply_summary": {
+      "added": 1,
+      "bytes": 181,
+      "erased": 1,
+      "ignored": 0,
+      "objects_removed": 0,
+      "recoloured": 1,
+      "rematerialised": 1,
+      "size": [
+        5,
+        4,
+        3
+      ],
+      "version": 3,
+      "voxels": 19
+    },
+    "check_melee": {
+      "attachment": [
+        2,
+        -5,
+        1
+      ],
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 3
+      },
+      "findings": [
+        {
+          "body": "These only touch the rest of the model at a corner, or not at all. Trove renders them, but the style guide asks for face-connected geometry.",
+          "level": "warning",
+          "title": "2 voxels are not connected to the model",
+          "voxels": [
+            16,
+            17
+          ]
+        },
+        {
+          "body": "The hand grips (2, -5, 1), but there's no voxel there. On a weapon the attachment point should sit inside the handle.",
+          "level": "warning",
+          "title": "The attachment point isn't on a voxel",
+          "voxels": []
+        },
+        {
+          "body": "There shouldn't be more than 5 voxels above or 4 below the attachment point; yours has 8 above and -5 below.",
+          "level": "warning",
+          "title": "The handle sits too high or too low",
+          "voxels": []
+        }
+      ],
+      "kind": "melee",
+      "satisfied": [
+        "A blueprint stores one material per voxel, so alpha-on-solid and specular-on-glass - two of the classic .qb mistakes - can't happen here.",
+        "No near-black voxels.",
+        "Attachment point recorded at (2, -5, 1)."
+      ]
+    },
+    "inspect_materials": [
+      {
+        "count": 3,
+        "editable": true,
+        "label": "Solid - Metal",
+        "type": 21,
+        "w": 1
+      },
+      {
+        "count": 3,
+        "editable": true,
+        "label": "Solid - Water",
+        "type": 21,
+        "w": 2
+      },
+      {
+        "count": 3,
+        "editable": true,
+        "label": "Solid - Iridescent",
+        "type": 21,
+        "w": 3
+      },
+      {
+        "count": 2,
+        "editable": true,
+        "label": "Solid - Waxy",
+        "type": 21,
+        "w": 4
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Solid - Rough",
+        "type": 21,
+        "w": 0
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Solid - Wave",
+        "type": 21,
+        "w": 5
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Glass - 44% opacity",
+        "type": 18,
+        "w": 3
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Tiled Glass - 94% opacity",
+        "type": 54,
+        "w": 7
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Glowing Solid",
+        "type": 55,
+        "w": 0
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Glowing Glass - 69% opacity",
+        "type": 56,
+        "w": 5
+      },
+      {
+        "count": 1,
+        "editable": false,
+        "label": "Stone (type 3)",
+        "type": 3,
+        "w": 0
+      },
+      {
+        "count": 1,
+        "editable": false,
+        "label": "Fake air (type 39)",
+        "type": 39,
+        "w": 0
+      }
+    ],
+    "inspect_stats": {
+      "entities": 0,
+      "locked": 2,
+      "placeholders": 1,
+      "procedural": 2,
+      "voxels": 19
+    },
     "pack": {
+      "count": 18,
+      "kind": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        3,
+        0,
+        6
+      ],
+      "level": [
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        240,
+        255,
+        176,
+        255,
+        255
+      ],
+      "rgb": [
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        65280,
+        13219583,
+        16757575,
+        16773544,
+        3682346,
+        16777215
+      ],
+      "size": [
+        4,
+        4,
+        3
+      ],
       "spec": [
         0,
         1,
@@ -20,12 +237,6 @@
         0,
         0,
         0
-      ],
-      "count": 18,
-      "size": [
-        4,
-        4,
-        3
       ],
       "x": [
         0,
@@ -86,547 +297,257 @@
         1,
         0,
         2
-      ],
-      "rgb": [
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        65280,
-        13219583,
-        16757575,
-        16773544,
-        7895160,
-        7237230
-      ],
-      "kind": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        2,
-        3,
-        0,
-        0
-      ],
-      "level": [
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        240,
-        255,
-        176,
-        255,
-        255
       ]
     },
-    "inspect_materials": [
-      {
-        "type": 21,
-        "w": 1,
-        "count": 3,
-        "label": "Solid - Metal",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 2,
-        "count": 3,
-        "label": "Solid - Water",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 3,
-        "count": 3,
-        "label": "Solid - Iridescent",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 4,
-        "count": 2,
-        "label": "Solid - Waxy",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 0,
-        "count": 1,
-        "label": "Solid - Rough",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 5,
-        "count": 1,
-        "label": "Solid - Wave",
-        "editable": true
-      },
-      {
-        "type": 18,
-        "w": 3,
-        "count": 1,
-        "label": "Glass - 44% opacity",
-        "editable": true
-      },
-      {
-        "type": 54,
-        "w": 7,
-        "count": 1,
-        "label": "Tiled Glass - 94% opacity",
-        "editable": true
-      },
-      {
-        "type": 55,
-        "w": 0,
-        "count": 1,
-        "label": "Glowing Solid",
-        "editable": true
-      },
-      {
-        "type": 56,
-        "w": 5,
-        "count": 1,
-        "label": "Glowing Glass - 69% opacity",
-        "editable": true
-      },
-      {
-        "type": 3,
-        "w": 0,
-        "count": 1,
-        "label": "Terrain (stone) (type 3)",
-        "editable": false
-      },
-      {
-        "type": 39,
-        "w": 0,
-        "count": 1,
-        "label": "Deco placeholder (type 39)",
-        "editable": false
-      }
-    ],
-    "inspect_stats": {
-      "voxels": 19,
-      "locked": 2,
-      "procedural": 2,
-      "placeholders": 1,
-      "entities": 0
-    },
-    "apply_summary": {
-      "voxels": 19,
-      "recoloured": 1,
-      "rematerialised": 1,
-      "added": 1,
-      "erased": 1,
-      "size": [
-        5,
-        4,
-        3
-      ],
-      "ignored": 0,
-      "version": 3,
-      "bytes": 181
-    },
-    "apply_hex": "b3e158109cc62ba7bcfbfb55e98692544881973e99a1c5168e04d7f523881237",
-    "transform_hex": "ee344bfbbbcb0a55e960b105a99f83bbff3aec8e8e73eecb1c8f4438507ccce9",
     "qb": [
       [
         "m.qb",
-        "411f10242ac0be2f2dc548c0de4023ec03d14d22ba24402b691b6c511301bffa"
+        "1eae0aef51f67b222b3117aab94461105a92eaec356bafc49d1ffab9a90823d5"
       ],
       [
         "m_a.qb",
-        "558199adbd501edb4b9e5972ff3791b50912beec94dfd4bfd7947f69e130c61a"
+        "f791e65a9269db3f4760c93d5d5d28fc834696b7d76fd4b13a5762ffc2bd534e"
       ],
       [
         "m_s.qb",
-        "4e1641e4ab34f6e31acd80a605055b8e76dd65c47157b04eb5647bd0fe74ba5c"
+        "8c66431a4a6fc95e6b3f990eb7353c5a4b073abf41b443ad9c1126f4b646338e"
       ],
       [
         "m_t.qb",
-        "a4870b172b2fbb33cc4823e67bc3f50ec90ddc3d7ae8f9a27288be7a7f9ce080"
+        "e89a1968d1e3e936662c8f3033d617c7fd9df43dfe368525894cfd5f55e80d25"
       ]
     ],
-    "check_melee": {
-      "kind": "melee",
-      "attachment": null,
-      "findings": [
-        {
-          "level": "warning",
-          "title": "2 voxels are not connected to the model",
-          "body": "These only touch the rest of the model at a corner, or not at all. Trove renders them, but the style guide asks for face-connected geometry.",
-          "voxels": [
-            16,
-            17
-          ]
-        },
-        {
-          "level": "warning",
-          "title": "This model stores no attachment point",
-          "body": "Older blueprints (format v3/v4) don't record an origin, so there's nothing to check and nothing to show. The game positions these by other means.",
-          "voxels": []
-        }
-      ],
-      "satisfied": [
-        "A blueprint stores one material per voxel, so alpha-on-solid and specular-on-glass - two of the classic .qb mistakes - can't happen here.",
-        "No near-black voxels."
-      ],
-      "counts": {
-        "error": 0,
-        "warning": 2,
-        "info": 0
-      }
-    }
+    "transform_hex": "0ca0f7ebb13761ff7924043935b8bb5a9cf71e10e4a4d70c32817468c4973518"
   },
   "tiny-v4": {
-    "pack": {
-      "spec": [
-        0,
-        1,
-        2,
-        1,
-        2,
-        3,
-        2,
-        3,
-        4,
-        3,
-        4,
-        5,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      "count": 18,
-      "size": [
-        4,
-        4,
-        3
-      ],
-      "x": [
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
-        2,
-        2,
-        2,
-        3,
-        3,
-        3,
-        1,
-        2,
-        1,
-        2,
-        0,
-        3
-      ],
-      "y": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        2,
-        2,
-        3,
-        3
-      ],
-      "z": [
-        0,
-        1,
-        2,
-        0,
-        1,
-        2,
-        0,
-        1,
-        2,
-        0,
-        1,
-        2,
-        1,
-        1,
-        1,
-        1,
-        0,
-        2
-      ],
-      "rgb": [
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        65280,
-        13219583,
-        16757575,
-        16773544,
-        7895160,
-        7237230
-      ],
-      "kind": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        2,
-        3,
-        0,
-        0
-      ],
-      "level": [
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        240,
-        255,
-        176,
-        255,
-        255
-      ]
-    },
-    "inspect_materials": [
-      {
-        "type": 21,
-        "w": 1,
-        "count": 3,
-        "label": "Solid - Metal",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 2,
-        "count": 3,
-        "label": "Solid - Water",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 3,
-        "count": 3,
-        "label": "Solid - Iridescent",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 4,
-        "count": 2,
-        "label": "Solid - Waxy",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 0,
-        "count": 1,
-        "label": "Solid - Rough",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 5,
-        "count": 1,
-        "label": "Solid - Wave",
-        "editable": true
-      },
-      {
-        "type": 18,
-        "w": 3,
-        "count": 1,
-        "label": "Glass - 44% opacity",
-        "editable": true
-      },
-      {
-        "type": 54,
-        "w": 7,
-        "count": 1,
-        "label": "Tiled Glass - 94% opacity",
-        "editable": true
-      },
-      {
-        "type": 55,
-        "w": 0,
-        "count": 1,
-        "label": "Glowing Solid",
-        "editable": true
-      },
-      {
-        "type": 56,
-        "w": 5,
-        "count": 1,
-        "label": "Glowing Glass - 69% opacity",
-        "editable": true
-      },
-      {
-        "type": 3,
-        "w": 0,
-        "count": 1,
-        "label": "Terrain (stone) (type 3)",
-        "editable": false
-      },
-      {
-        "type": 39,
-        "w": 0,
-        "count": 1,
-        "label": "Deco placeholder (type 39)",
-        "editable": false
-      }
-    ],
-    "inspect_stats": {
-      "voxels": 19,
-      "locked": 2,
-      "procedural": 2,
-      "placeholders": 1,
-      "entities": 1
-    },
+    "apply_hex": "5880af4bd6e02814a128955734c8256a5e3660c49e3cf9c728ea696aa1244410",
     "apply_summary": {
-      "voxels": 19,
+      "added": 1,
+      "bytes": 189,
+      "erased": 1,
+      "ignored": 0,
+      "objects_removed": 0,
       "recoloured": 1,
       "rematerialised": 1,
-      "added": 1,
-      "erased": 1,
       "size": [
         5,
         4,
         3
       ],
-      "ignored": 0,
       "version": 4,
-      "bytes": 193
+      "voxels": 19
     },
-    "apply_hex": "b83bf902e5cfd8acd347879c6506d74e86f1d73406f8e5bbbbce7856684c6f7d",
-    "transform_hex": "83c0b5f420f36a0d12abea817dc8d50fbc54846c9bd68623546699cd3c1f33a2",
-    "qb": [
-      [
-        "m.qb",
-        "411f10242ac0be2f2dc548c0de4023ec03d14d22ba24402b691b6c511301bffa"
-      ],
-      [
-        "m_a.qb",
-        "558199adbd501edb4b9e5972ff3791b50912beec94dfd4bfd7947f69e130c61a"
-      ],
-      [
-        "m_s.qb",
-        "4e1641e4ab34f6e31acd80a605055b8e76dd65c47157b04eb5647bd0fe74ba5c"
-      ],
-      [
-        "m_t.qb",
-        "a4870b172b2fbb33cc4823e67bc3f50ec90ddc3d7ae8f9a27288be7a7f9ce080"
-      ]
-    ],
     "check_melee": {
-      "kind": "melee",
-      "attachment": null,
+      "attachment": [
+        2,
+        -5,
+        1
+      ],
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 3
+      },
       "findings": [
         {
+          "body": "These only touch the rest of the model at a corner, or not at all. Trove renders them, but the style guide asks for face-connected geometry.",
           "level": "warning",
           "title": "2 voxels are not connected to the model",
-          "body": "These only touch the rest of the model at a corner, or not at all. Trove renders them, but the style guide asks for face-connected geometry.",
           "voxels": [
             16,
             17
           ]
         },
         {
+          "body": "The hand grips (2, -5, 1), but there's no voxel there. On a weapon the attachment point should sit inside the handle.",
           "level": "warning",
-          "title": "This model stores no attachment point",
-          "body": "Older blueprints (format v3/v4) don't record an origin, so there's nothing to check and nothing to show. The game positions these by other means.",
+          "title": "The attachment point isn't on a voxel",
+          "voxels": []
+        },
+        {
+          "body": "There shouldn't be more than 5 voxels above or 4 below the attachment point; yours has 8 above and -5 below.",
+          "level": "warning",
+          "title": "The handle sits too high or too low",
           "voxels": []
         }
       ],
+      "kind": "melee",
       "satisfied": [
         "A blueprint stores one material per voxel, so alpha-on-solid and specular-on-glass - two of the classic .qb mistakes - can't happen here.",
-        "No near-black voxels."
-      ],
-      "counts": {
-        "error": 0,
-        "warning": 2,
-        "info": 0
+        "No near-black voxels.",
+        "Attachment point recorded at (2, -5, 1)."
+      ]
+    },
+    "inspect_materials": [
+      {
+        "count": 3,
+        "editable": true,
+        "label": "Solid - Metal",
+        "type": 21,
+        "w": 1
+      },
+      {
+        "count": 3,
+        "editable": true,
+        "label": "Solid - Water",
+        "type": 21,
+        "w": 2
+      },
+      {
+        "count": 3,
+        "editable": true,
+        "label": "Solid - Iridescent",
+        "type": 21,
+        "w": 3
+      },
+      {
+        "count": 2,
+        "editable": true,
+        "label": "Solid - Waxy",
+        "type": 21,
+        "w": 4
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Solid - Rough",
+        "type": 21,
+        "w": 0
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Solid - Wave",
+        "type": 21,
+        "w": 5
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Glass - 44% opacity",
+        "type": 18,
+        "w": 3
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Tiled Glass - 94% opacity",
+        "type": 54,
+        "w": 7
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Glowing Solid",
+        "type": 55,
+        "w": 0
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Glowing Glass - 69% opacity",
+        "type": 56,
+        "w": 5
+      },
+      {
+        "count": 1,
+        "editable": false,
+        "label": "Stone (type 3)",
+        "type": 3,
+        "w": 0
+      },
+      {
+        "count": 1,
+        "editable": false,
+        "label": "Prefab decoration (type 59) - not drawn in game",
+        "type": 59,
+        "w": 0
       }
-    }
-  },
-  "tiny-v5": {
+    ],
+    "inspect_stats": {
+      "entities": 1,
+      "locked": 2,
+      "placeholders": 0,
+      "procedural": 2,
+      "voxels": 19
+    },
     "pack": {
-      "spec": [
+      "count": 18,
+      "kind": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
         0,
         1,
         2,
         3,
+        0,
+        5
+      ],
+      "level": [
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        240,
+        255,
+        176,
+        255,
+        255
+      ],
+      "rgb": [
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        65280,
+        13219583,
+        16757575,
+        16773544,
+        3682346,
+        7237230
+      ],
+      "size": [
+        4,
+        4,
+        3
+      ],
+      "spec": [
+        0,
+        1,
+        2,
         1,
         2,
         3,
-        4,
         2,
+        3,
+        4,
         3,
         4,
         5,
@@ -637,24 +558,18 @@
         0,
         0
       ],
-      "count": 18,
-      "size": [
-        4,
-        4,
-        3
-      ],
       "x": [
         0,
-        1,
-        2,
-        3,
+        0,
         0,
         1,
-        2,
-        3,
-        0,
+        1,
         1,
         2,
+        2,
+        2,
+        3,
+        3,
         3,
         1,
         2,
@@ -685,16 +600,16 @@
       ],
       "z": [
         0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
         1,
         2,
+        0,
+        1,
         2,
+        0,
+        1,
         2,
+        0,
+        1,
         2,
         1,
         1,
@@ -702,210 +617,71 @@
         1,
         0,
         2
-      ],
-      "rgb": [
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        4212816,
-        65280,
-        13219583,
-        16757575,
-        16773544,
-        7895160,
-        7237230
-      ],
-      "kind": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        2,
-        3,
-        0,
-        0
-      ],
-      "level": [
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        255,
-        240,
-        255,
-        176,
-        255,
-        255
       ]
     },
-    "inspect_materials": [
-      {
-        "type": 21,
-        "w": 1,
-        "count": 3,
-        "label": "Solid - Metal",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 2,
-        "count": 3,
-        "label": "Solid - Water",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 3,
-        "count": 3,
-        "label": "Solid - Iridescent",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 4,
-        "count": 2,
-        "label": "Solid - Waxy",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 0,
-        "count": 1,
-        "label": "Solid - Rough",
-        "editable": true
-      },
-      {
-        "type": 21,
-        "w": 5,
-        "count": 1,
-        "label": "Solid - Wave",
-        "editable": true
-      },
-      {
-        "type": 54,
-        "w": 7,
-        "count": 1,
-        "label": "Tiled Glass - 94% opacity",
-        "editable": true
-      },
-      {
-        "type": 55,
-        "w": 0,
-        "count": 1,
-        "label": "Glowing Solid",
-        "editable": true
-      },
-      {
-        "type": 56,
-        "w": 5,
-        "count": 1,
-        "label": "Glowing Glass - 69% opacity",
-        "editable": true
-      },
-      {
-        "type": 3,
-        "w": 0,
-        "count": 1,
-        "label": "Terrain (stone) (type 3)",
-        "editable": false
-      },
-      {
-        "type": 39,
-        "w": 0,
-        "count": 1,
-        "label": "Deco placeholder (type 39)",
-        "editable": false
-      }
+    "qb": [
+      [
+        "m.qb",
+        "13ca038a55e349f9ec077d15af58475c9b832fb4286f6786f98ad5144f98fc83"
+      ],
+      [
+        "m_a.qb",
+        "af5297e9c4493572d4d4cdc49bafd00b1829d1e731386cc164d081dbc9e803db"
+      ],
+      [
+        "m_s.qb",
+        "571b9deab3ae7e72fefd0d5c25733d2a3cad86004bff4d1966bbfdf23f6fc47b"
+      ],
+      [
+        "m_t.qb",
+        "72452f7f8ab5de46cd4d0b7e9c24f77feb013002446752eb2736dfb09bdb947c"
+      ]
     ],
-    "inspect_stats": {
-      "voxels": 18,
-      "locked": 2,
-      "procedural": 2,
-      "placeholders": 1,
-      "entities": 1
-    },
+    "transform_hex": "f5ee674e0d2ef3b89b0a308ca6f1c68e5aed376f14a3fc769463881daff8b1ad"
+  },
+  "tiny-v5": {
+    "apply_hex": "7fc82ba600616bc205000650908eefc43861242beba4f6ba3f081f6afe073d3a",
     "apply_summary": {
-      "voxels": 18,
+      "added": 1,
+      "bytes": 121,
+      "erased": 1,
+      "ignored": 0,
+      "objects_removed": 0,
       "recoloured": 1,
       "rematerialised": 1,
-      "added": 1,
-      "erased": 1,
       "size": [
         5,
         4,
         3
       ],
-      "ignored": 0,
       "version": 5,
-      "bytes": 127
+      "voxels": 18
     },
-    "apply_hex": "31ed789db71aebcc8fa9cc80d4c36b3914f2343272a7862fa8f246b2bb5ee9b8",
-    "transform_hex": "552e2c802fb37981c2329b7986cbdf4a4fea27b51119cf205f394424626576ce",
-    "qb": [
-      [
-        "m.qb",
-        "d26464bc664f32165bc51a24911fc522e3460e1c8522c3dc328919f8515de537"
-      ],
-      [
-        "m_a.qb",
-        "35b2cf1acc885906843c6695cc0c361df60d3423a34eab890e92c5329d6ab079"
-      ],
-      [
-        "m_s.qb",
-        "55cfab35d75902174da445d90054111d6caf29f7cd6de659d32fb9ff978960c9"
-      ],
-      [
-        "m_t.qb",
-        "8600c926019e3655a54488717d5bbee9b518da3bf3a10a58c205a6afcd3246c0"
-      ]
-    ],
     "check_melee": {
-      "kind": "melee",
       "attachment": [
         1,
         0,
         1
       ],
+      "counts": {
+        "error": 0,
+        "info": 0,
+        "warning": 2
+      },
       "findings": [
         {
+          "body": "These only touch the rest of the model at a corner, or not at all. Trove renders them, but the style guide asks for face-connected geometry.",
           "level": "warning",
           "title": "2 voxels are not connected to the model",
-          "body": "These only touch the rest of the model at a corner, or not at all. Trove renders them, but the style guide asks for face-connected geometry.",
           "voxels": [
             16,
             17
           ]
         },
         {
+          "body": "Around the attachment point there should be nothing in a 3x3x3 cube except the handle running lengthwise - that space is the hand.",
           "level": "warning",
           "title": "The grip is crowded",
-          "body": "Around the attachment point there should be nothing in a 3x3x3 cube except the handle running lengthwise - that space is the hand.",
           "voxels": [
             0,
             2,
@@ -918,16 +694,265 @@
           ]
         }
       ],
+      "kind": "melee",
       "satisfied": [
         "A blueprint stores one material per voxel, so alpha-on-solid and specular-on-glass - two of the classic .qb mistakes - can't happen here.",
         "No near-black voxels.",
         "Attachment point recorded at (1, 0, 1)."
-      ],
-      "counts": {
-        "error": 0,
-        "warning": 2,
-        "info": 0
+      ]
+    },
+    "inspect_materials": [
+      {
+        "count": 3,
+        "editable": true,
+        "label": "Solid - Metal",
+        "type": 21,
+        "w": 1
+      },
+      {
+        "count": 3,
+        "editable": true,
+        "label": "Solid - Water",
+        "type": 21,
+        "w": 2
+      },
+      {
+        "count": 3,
+        "editable": true,
+        "label": "Solid - Iridescent",
+        "type": 21,
+        "w": 3
+      },
+      {
+        "count": 2,
+        "editable": true,
+        "label": "Solid - Waxy",
+        "type": 21,
+        "w": 4
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Solid - Rough",
+        "type": 21,
+        "w": 0
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Solid - Wave",
+        "type": 21,
+        "w": 5
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Tiled Glass - 94% opacity",
+        "type": 54,
+        "w": 7
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Glowing Solid",
+        "type": 55,
+        "w": 0
+      },
+      {
+        "count": 1,
+        "editable": true,
+        "label": "Glowing Glass - 69% opacity",
+        "type": 56,
+        "w": 5
+      },
+      {
+        "count": 1,
+        "editable": false,
+        "label": "Stone (type 3)",
+        "type": 3,
+        "w": 0
+      },
+      {
+        "count": 1,
+        "editable": false,
+        "label": "Prefab decoration (type 59) - not drawn in game",
+        "type": 59,
+        "w": 0
       }
-    }
+    ],
+    "inspect_stats": {
+      "entities": 1,
+      "locked": 2,
+      "placeholders": 0,
+      "procedural": 2,
+      "voxels": 18
+    },
+    "pack": {
+      "count": 18,
+      "kind": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        3,
+        0,
+        5
+      ],
+      "level": [
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        240,
+        255,
+        176,
+        255,
+        255
+      ],
+      "rgb": [
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        4212816,
+        65280,
+        13219583,
+        16757575,
+        16773544,
+        3682346,
+        7237230
+      ],
+      "size": [
+        4,
+        4,
+        3
+      ],
+      "spec": [
+        0,
+        1,
+        2,
+        3,
+        1,
+        2,
+        3,
+        4,
+        2,
+        3,
+        4,
+        5,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "x": [
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        1,
+        2,
+        1,
+        2,
+        0,
+        3
+      ],
+      "y": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3
+      ],
+      "z": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        0,
+        2
+      ]
+    },
+    "qb": [
+      [
+        "m.qb",
+        "2b7ee7563566ff98402debc2e8ff61f47ca188656dfb8f386a46d22a80b8cc36"
+      ],
+      [
+        "m_a.qb",
+        "1d802053d7bb0044968f4e936c39f681b1d7d37b9d790c50ae244a70ee54c4ac"
+      ],
+      [
+        "m_s.qb",
+        "7ea3e2c24f5a3a1a7a64588e7344b86e2a06efc9def85bcb9b7dcd04073c5c07"
+      ],
+      [
+        "m_t.qb",
+        "7bfb7b75b99c8a8a4c74c8a73b5fb5a358a70b601acbde5f66cc124787a66b6d"
+      ]
+    ],
+    "transform_hex": "2acf192e9faccdbdb3c6f3c893790101bbe3d3a6a0d31b3a2685d46c97e49138"
   }
 }

@@ -4,7 +4,7 @@ import { pack } from '../src/engine/pack.js';
 import { demoFile } from '../src/app/demo.js';
 import { expected, fixture, VERSIONS } from './helpers.js';
 
-test('viewer payload matches the reference decoder', async () => {
+test('viewer payload gives the stored results', async () => {
   for (const name of VERSIONS) {
     const v = await pack(fixture(`${name}.blueprint`));
     const want = expected[name].pack;

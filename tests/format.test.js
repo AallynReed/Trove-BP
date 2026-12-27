@@ -29,11 +29,18 @@ test('Python integer semantics', () => {
 });
 
 test('material model', () => {
-  assert.deepEqual(materialFor(1, 2, 3, 0, 3), [120, 120, 120, 0, 255, 0]);
+  assert.deepEqual(materialFor(0, 0, 0, 0, 3), [56, 48, 42, 0, 255, 0]);
+  assert.deepEqual(materialFor(0, 0, 9, 0, 2), [9, 153, 142, 0, 255, 0]);
+  assert.deepEqual(materialFor(1, 2, 3, 0, 79), [255, 218, 76, 0, 255, 1]);
+  assert.deepEqual(materialFor(0, 0, 0, 0, 19), [0, 186, 170, 4, 128, 0]);
+  assert.deepEqual(materialFor(0, 0, 16, 0, 19), [0, 186, 170, 4, 255, 0]);
+  assert.equal(materialFor(0, 0, 0, 0, 59)[3], 5);
+  assert.equal(materialFor(0, 0, 0, 0, 300)[3], 5);
   assert.deepEqual(materialFor(1, 2, 3, 0, 21), [1, 2, 3, 0, 255, 0]);
-  assert.deepEqual(materialFor(9, 9, 9, 9, 54), [9, 9, 9, 1, 16 + 32 * 7, 0]);
+  assert.deepEqual(materialFor(9, 9, 9, 9, 54), [9, 9, 9, 1, 16 + 32, 0]);
   assert.deepEqual(materialFor(9, 9, 9, 3, 55), [9, 9, 9, 2, 255, 0]);
   assert.deepEqual(materialFor(9, 9, 9, 4, 21), [9, 9, 9, 0, 255, 4]);
+  assert.deepEqual(materialFor(9, 9, 9, 8, 21), [9, 9, 9, 0, 255, 0]);
 });
 
 test('decodes every format version', async () => {
@@ -51,6 +58,7 @@ test('re-encoding a decoded file gives the same bytes', async () => {
   for (const name of ['tiny-v3', 'tiny-v4']) {
     const raw = fixture(`${name}.blueprint`);
     const d = await decode(raw);
+    assert.deepEqual(d.pos, d.offset);
     assert.deepEqual(encodePayload(d.voxels, d.version, d.pos, d.entity, d.offset, d.size), raw);
   }
 });
@@ -58,8 +66,16 @@ test('re-encoding a decoded file gives the same bytes', async () => {
 test('entity records round-trip with their tail', async () => {
   const d = await decode(fixture('tiny-v5.blueprint'));
   const read = readEntityRecords(d.entity);
-  assert.deepEqual(read.records.map((r) => r.slice(0, 3)), [[1, 2, 3]]);
+  assert.deepEqual(read.records.map((r) => r.slice(0, 3)), [[3, 3, 2]]);
   assert.deepEqual(writeEntityRecords(read.records, read.tail), d.entity);
+});
+
+test('v4 counts placed objects with a varint and stores their final places', async () => {
+  const raw = fixture('tiny-v4.blueprint');
+  const d = await decode(raw);
+  assert.deepEqual([...raw.slice(-8)], [1, 2, 16, 2, 3, 9, 8, 7]);
+  assert.deepEqual(d.offset, [-2, 5, -1]);
+  assert.deepEqual(readEntityRecords(d.entity).records.map((r) => r.slice(0, 3)), [[3, 3, 2]]);
 });
 
 test('rejects what is not a blueprint', async () => {
