@@ -45,7 +45,9 @@ function truthy(v) {
 export async function decodeOrRaise(raw) {
   if (raw.length > MAX_BLUEPRINT_BYTES) throw ed('That file is too large to be a Trove blueprint.');
   if (await isEmpty(raw)) throw ed("This blueprint is an empty placeholder - there's nothing to edit.");
-  return wrap(['blueprint'], () => decode(raw));
+  const doc = await wrap(['blueprint'], () => decode(raw));
+  if (!doc.entity) throw ed("The placed objects in this blueprint can't be read, so it can't be edited.");
+  return doc;
 }
 
 export async function inspect(raw, name) {
@@ -60,7 +62,7 @@ export async function inspect(raw, name) {
   for (const v of doc.voxels) {
     const [r, g, b, kind, level, spec] = materialFor(v.r, v.g, v.b, v.w, v.ty);
     const editable = materials.isEditable(v.ty);
-    const proc = materials.isProcedural(v.ty, v.r, v.g, v.b);
+    const proc = materials.isProcedural(v.ty);
     cols.x.push(v.x); cols.y.push(v.y); cols.z.push(v.z);
     cols.rgb.push((r << 16) | (g << 8) | b);
     cols.kind.push(kind); cols.level.push(level); cols.spec.push(spec);
@@ -82,7 +84,7 @@ export async function inspect(raw, name) {
     size: doc.size,
     version: doc.version,
     attachment: attachment(doc),
-    origin: doc.version === 5 ? doc.pos : doc.offset,
+    origin: doc.pos,
     creation_types: lint.creationTypes(),
     transforms: transform.OPERATIONS.map(([op, label]) => ({ op, label })),
     align_modes: ALIGN_MODES.map(([mode, label]) => ({ mode, label })),
@@ -159,10 +161,10 @@ function reframe(voxels, doc) {
   let attach = attachment(doc);
   if (shift[0] || shift[1] || shift[2]) {
     for (const v of voxels) { v.x += shift[0]; v.y += shift[1]; v.z += shift[2]; }
-    if (attach) attach = [attach[0] + shift[0], attach[1] + shift[1], attach[2] + shift[2]];
+    attach = [attach[0] + shift[0], attach[1] + shift[1], attach[2] + shift[2]];
     entity = transform.translateEntities(entity, shift);
   }
-  const [pos, offset] = transform.reorigin(doc, attach, size);
+  const [pos, offset] = transform.reorigin(doc.version, attach);
   return { voxels, size, pos, offset, entity };
 }
 
@@ -170,9 +172,10 @@ export async function applyEdits(raw, edits) {
   const doc = await decodeOrRaise(raw);
   const { changes, deletes, adds } = coerce(edits, doc.voxels.length);
   const out = [];
+  const gone = new Set();
   let recoloured = 0, rematerialised = 0, ignored = 0;
   doc.voxels.forEach((v, i) => {
-    if (deletes.has(i)) return;
+    if (deletes.has(i)) { gone.add(v.x + ',' + v.y + ',' + v.z); return; }
     const change = changes.get(i);
     if (!change) { out.push(v); return; }
     const nv = { ...v };
@@ -180,7 +183,7 @@ export async function applyEdits(raw, edits) {
       if (materials.isEditable(v.ty)) { [nv.ty, nv.w] = change.material; rematerialised++; } else ignored++;
     }
     if (change.rgb !== null) {
-      if (materials.isProcedural(v.ty, v.r, v.g, v.b)) ignored++;
+      if (materials.isProcedural(v.ty)) ignored++;
       else { nv.r = (change.rgb >> 16) & 255; nv.g = (change.rgb >> 8) & 255; nv.b = change.rgb & 255; recoloured++; }
     }
     out.push(nv);
@@ -191,17 +194,19 @@ export async function applyEdits(raw, edits) {
       const nv = { x: a.cell[0], y: a.cell[1], z: a.cell[2], r: (a.rgb >> 16) & 255, g: (a.rgb >> 8) & 255, b: a.rgb & 255, w: a.material[1], ty: a.material[0] };
       const k = a.cell.join(',');
       const i = occupied.get(k);
-      if (i !== undefined) out[i] = nv; else { occupied.set(k, out.length); out.push(nv); }
+      if (i !== undefined) { out[i] = nv; gone.add(k); } else { occupied.set(k, out.length); out.push(nv); }
     }
   }
   if (!out.length) throw ed('That would erase the whole model - a blueprint needs at least one voxel.');
   if (out.length > EDITOR_VOXEL_CAP) throw ed(`That would take the model past the editor's ${commas(EDITOR_VOXEL_CAP)} voxel limit.`);
+  let removed = 0;
+  if (gone.size) [doc.entity, removed] = await wrap(['transform'], () => transform.dropEntities(doc.entity, (k) => gone.has(k)));
   const f = adds.length || deletes.size
     ? await wrap(['transform'], () => reframe(out.map((v) => ({ ...v })), doc))
     : { voxels: out, size: doc.size, pos: doc.pos, offset: doc.offset, entity: doc.entity.slice() };
   const data = await wrap(['blueprint', 'transform'], () => encode(f.voxels, doc.version, f.pos, f.entity, f.offset, f.size));
   return [data, {
-    voxels: f.voxels.length, recoloured, rematerialised, added: adds.length, erased: deletes.size,
+    voxels: f.voxels.length, recoloured, rematerialised, added: adds.length, erased: deletes.size, objects_removed: removed,
     size: f.size, ignored, version: doc.version, bytes: data.length,
   }];
 }
@@ -239,7 +244,7 @@ export async function composite(raw, edits, layers, specs, anchorAt) {
   if (!layers.length) return [edited, { ...summary, layers: 0 }];
   const placements = layerSpecs(specs, layers.length);
   if (!(anchorAt >= 0 && anchorAt <= layers.length)) throw ed("The anchor layer isn't in the stack.");
-  const [data, msum] = await wrap(['merge', 'blueprint'], async () => {
+  const [data, msum] = await wrap(['merge', 'blueprint', 'transform'], async () => {
     const stack = [];
     for (let i = 0; i < layers.length; i++) {
       const p = placements[i];

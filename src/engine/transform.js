@@ -1,6 +1,6 @@
 // Quarter turns and mirrors that carry the box, the attachment point and placed objects.
-import { fault, fdiv } from './bytes.js';
-import { attachment, centred, readEntityRecords, writeEntityRecords } from './codec.js';
+import { fault } from './bytes.js';
+import { attachment, readEntityRecords, writeEntityRecords } from './codec.js';
 
 export const OPERATIONS = [
   ['rotate_x', 'Rotate on X'],
@@ -34,19 +34,24 @@ function rewriteEntities(blob, point) {
   return writeEntityRecords(read.records.map(([x, y, z, sub]) => [...point([x, y, z]), sub]), read.tail);
 }
 
+// The game refuses a file in which a placed object has no voxel, so the objects of voxels that are gone go too.
+export function dropEntities(blob, gone) {
+  const read = readEntityRecords(blob);
+  if (!read) throw tf("This model has placed objects whose data can't be read, so its voxels can't be erased or replaced.");
+  const kept = read.records.filter(([x, y, z]) => !gone(x + ',' + y + ',' + z));
+  if (kept.length === read.records.length) return [blob, 0];
+  return [writeEntityRecords(kept, read.tail), read.records.length - kept.length];
+}
+
 export function translateEntities(blob, shift) {
   if (!shift[0] && !shift[1] && !shift[2]) return blob.slice();
   return rewriteEntities(blob, ([x, y, z]) => [x + shift[0], y + shift[1], z + shift[2]]);
 }
 
-// The origin a reshaped box gets: kept on the grip if there is one.
-export function reorigin(doc, attach, size) {
-  let pos;
-  if (attach) pos = [-attach[0], -attach[1], -attach[2]];
-  else if (doc.version === 5) pos = [-fdiv(size[0], 2), doc.pos[1], -fdiv(size[2], 2)];
-  else pos = centred(size);
-  const offset = doc.version === 3 || doc.version === 4 ? centred(size) : doc.offset;
-  return [pos, offset];
+// The origin a reshaped box gets, so that the attachment point stays where it is on the model: [pos, offset].
+export function reorigin(version, attach) {
+  const pos = attach.map((a) => 0 - a);
+  return [pos, version === 5 ? [0, 0, 0] : pos];
 }
 
 export function apply(doc, ops) {
@@ -62,9 +67,9 @@ export function apply(doc, ops) {
     const [point, next] = m;
     size = next;
     for (const v of voxels) [v.x, v.y, v.z] = point([v.x, v.y, v.z]);
-    if (attach) attach = point(attach);
+    attach = point(attach);
     entity = rewriteEntities(entity, point);
   }
-  const [pos, offset] = reorigin(doc, attach, size);
+  const [pos, offset] = reorigin(doc.version, attach);
   return { version: doc.version, size, pos, voxels, entity, offset };
 }

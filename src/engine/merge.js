@@ -1,7 +1,7 @@
 // Flatten a layer stack into one blueprint; where two overlap the later layer wins.
 import { commas, fault, roundHalfEven } from './bytes.js';
-import { attachment, readEntityRecords, writeEntityRecords } from './codec.js';
-import { reorigin } from './transform.js';
+import { attachment, entityCount, readEntityRecords, writeEntityRecords } from './codec.js';
+import { dropEntities, reorigin, translateEntities } from './transform.js';
 
 export const ALIGN_MODES = [
   ['attachment', 'Line up the attachment points'],
@@ -16,9 +16,6 @@ function alignOffset(base, over, mode) {
   if (mode === 'corner') return [0, 0, 0];
   if (mode === 'centre') return [0, 1, 2].map((i) => roundHalfEven((base.size[i] - 1) / 2 - (over.size[i] - 1) / 2));
   const a = attachment(base), b = attachment(over);
-  if (!a || !b) {
-    throw mg("Lining up the attachment points needs both models to have one, and at least one of these doesn't (older v3/v4 blueprints don't store one). Line up the centres or the corners instead.");
-  }
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 }
 
@@ -34,6 +31,7 @@ export function flatten(layers, anchor) {
   const placements = [];
   const at = new Map();
   const cells = [];
+  const owner = [];
   let hidden = 0;
   layers.forEach((layer, i) => {
     if (!layer.doc.voxels.length) throw mg('A layer has no voxels.');
@@ -48,7 +46,7 @@ export function flatten(layers, anchor) {
       const moved = { ...v, x: v.x + t[0], y: v.y + t[1], z: v.z + t[2] };
       const key = moved.x + ',' + moved.y + ',' + moved.z;
       const j = at.get(key);
-      if (j !== undefined) { hidden++; cells[j] = moved; } else { at.set(key, cells.length); cells.push(moved); }
+      if (j !== undefined) { hidden++; cells[j] = moved; owner[j] = i; } else { at.set(key, cells.length); cells.push(moved); owner.push(i); }
     }
   });
 
@@ -58,11 +56,13 @@ export function flatten(layers, anchor) {
   voxels.sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x);
   const size = [0, 1, 2].map((k) => Math.max(voxels.reduce((m, v) => Math.max(m, [v.x, v.y, v.z][k]), -Infinity) + 1, base.size[k] + shift[k]));
 
-  const [entity, note] = mergeEntities(anchor, layers, placements, shift);
+  const [entity, note] = mergeEntities(anchor, layers, placements, shift, (key, i) => owner[at.get(key)] === i);
   const a = attachment(base);
-  const attach = a ? [a[0] + shift[0], a[1] + shift[1], a[2] + shift[2]] : null;
-  const [pos, offset] = reorigin(base, attach, size);
-  const merged = { version: base.version, size, pos, voxels, entity, offset };
+  const attach = [a[0] + shift[0], a[1] + shift[1], a[2] + shift[2]];
+  // v3 has no room for placed objects.
+  const version = base.version === 3 && entityCount(entity) ? 5 : base.version;
+  const [pos, offset] = reorigin(version, attach);
+  const merged = { version, size, pos, voxels, entity, offset };
   return [merged, {
     voxels: voxels.length,
     from_base: base.voxels.length,
@@ -77,19 +77,25 @@ export function flatten(layers, anchor) {
   }];
 }
 
-function mergeEntities(anchor, layers, placed, shift) {
-  const anchorBlob = layers[anchor].doc.entity.slice();
+// Only the objects whose own voxel came through: visible("x,y,z", layer).
+function mergeEntities(anchor, layers, placed, shift, visible) {
   const reads = layers.map((l) => readEntityRecords(l.doc.entity));
-  if (reads.some((r) => !r)) return [anchorBlob, "the placed objects couldn't be read on one of the models, so only the anchor's were kept"];
+  if (reads.some((r) => !r)) {
+    const [kept] = dropEntities(layers[anchor].doc.entity, (key) => !visible(key, anchor));
+    return [translateEntities(kept, shift), "the placed objects couldn't be read on one of the models, so only the anchor's were kept"];
+  }
   const tail = reads[anchor].tail;
   const out = [];
   let carried = 0;
   reads.forEach(({ records }, i) => {
-    if (i !== anchor) carried += records.length;
-    const t = placed[i];
-    for (const [x, y, z, sub] of records) out.push([x + t[0] + shift[0], y + t[1] + shift[1], z + t[2] + shift[2], sub]);
+    for (const [x, y, z, sub] of records) {
+      const to = [x + placed[i][0], y + placed[i][1], z + placed[i][2]];
+      if (!visible(to.join(','), i)) continue;
+      if (i !== anchor) carried++;
+      out.push([to[0] + shift[0], to[1] + shift[1], to[2] + shift[2], sub]);
+    }
   });
-  if (!out.length) return [anchorBlob, ''];
+  if (!out.length && !tail.length) return [new Uint8Array(0), ''];
   const note = carried > 0 ? `${carried} placed object${carried !== 1 ? 's' : ''} came across too` : '';
   return [writeEntityRecords(out, tail), note];
 }

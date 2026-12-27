@@ -1,5 +1,5 @@
 // Whole .blueprint files in and out: the v5 zlib container, exact error messages, entity records.
-import { Fault, fault, fdiv, i32At, u32At, uleb, svarint, writeUleb, writeSvarint, pushU32, concat } from './bytes.js';
+import { Fault, fault, i32At, u32At, uleb, svarint, writeUleb, writeSvarint, pushU32, concat } from './bytes.js';
 import { MAGIC, version, decodeV34, decodeV5, encodeRaw } from './format.js';
 import { inflate, deflate } from './zlib.js';
 
@@ -42,14 +42,34 @@ function v34Fault(data) {
   return new Fault('unhandled', 'native v3/v4 decode refused a valid file');
 }
 
-// The decoded document: {version, size, pos, voxels, entity, offset}.
+// v4 counts its placed objects with a varint and stores where they really are; v3 has none. In a document they are always
+// like in v5: a u32 count and places counted from the corner of the box.
+function entitiesFromV4(blob, offset) {
+  if (!blob.length) return blob;
+  const count = uleb(blob, 0);
+  const read = count.err ? null : entityRecords(blob, count.pos, count.value);
+  return read && writeEntityRecords(shifted(read.records, offset.map((o) => -o)), read.tail);
+}
+
+function entitiesToV4(blob, offset) {
+  if (!blob.length) return blob;
+  const read = readEntityRecords(blob);
+  if (!read) throw bp("The placed objects in this blueprint can't be read.");
+  const count = [];
+  writeUleb(count, read.records.length);
+  return concat([Uint8Array.from(count), writeEntityRecords(shifted(read.records, offset), read.tail).subarray(4)]);
+}
+
+const shifted = (records, by) => records.map(([x, y, z, sub]) => [x + by[0], y + by[1], z + by[2], sub]);
+
+// The decoded document: {version, size, pos, voxels, entity, offset}. entity is null where the game can't read it either.
 export async function decode(data) {
   const v = version(data);
   if (v === null) throw bp("Not a Trove blueprint (missing 'kiwib' magic).");
   if (v === 3 || v === 4) {
     const d = decodeV34(data, v);
     if (!d) throw v34Fault(data);
-    return { version: v, size: d.size, pos: d.pos, entity: data.slice(d.entityStart), voxels: d.voxels, offset: d.offset };
+    return { version: v, size: d.size, pos: d.pos, entity: v === 4 ? entitiesFromV4(data.slice(d.entityStart), d.offset) : new Uint8Array(0), voxels: d.voxels, offset: d.offset };
   }
   if (v === 5) {
     const body = await inflateV5(data);
@@ -63,13 +83,17 @@ export async function decode(data) {
   throw bp(`Unsupported kiwib blueprint version: ${v}.`);
 }
 
+// The place that the game puts on the hand, the head or the bone. v3 and v4 have it at 0, 0, 0.
 export function attachment(doc) {
-  return doc.version === 5 ? doc.pos.map((p) => 0 - p) : null;
+  return doc.pos.map((p) => 0 - p);
 }
 
 // The uncompressed bytes encode() would deflate (v5) or return (v3/v4).
 export function encodePayload(voxels, ver, pos, entity, offset, size) {
-  const blob = ver === 5 && !entity.length ? EMPTY_ENTITIES : entity;
+  let blob = entity;
+  if (ver === 5 && !entity.length) blob = EMPTY_ENTITIES;
+  else if (ver === 4) blob = entitiesToV4(entity, offset);
+  else if (ver === 3) blob = new Uint8Array(0);
   const out = encodeRaw(voxels, ver, size, pos, offset, blob);
   if (out) return out;
   if (!voxels.length) throw bp('Cannot encode a blueprint with no voxels.');
@@ -96,9 +120,12 @@ export function encodeDoc(doc) {
 // Entity records [x, y, z, bytes] and the tail after them; null when unreadable.
 export function readEntityRecords(blob) {
   if (blob.length < 4) return { records: [], tail: new Uint8Array(0) };
-  const count = u32At(blob, 0);
+  return entityRecords(blob, 4, u32At(blob, 0));
+}
+
+function entityRecords(blob, start, count) {
   const records = [];
-  let i = 4;
+  let i = start;
   for (let k = 0; k < count; k++) {
     const x = svarint(blob, i); if (x.err) return null;
     const y = svarint(blob, x.pos); if (y.err) return null;
@@ -125,9 +152,5 @@ export function writeEntityRecords(records, tail) {
 }
 
 export function entityCount(blob) {
-  return blob.length < 4 ? 0 : u32At(blob, 0);
-}
-
-export function centred(size) {
-  return [-fdiv(size[0], 2), -fdiv(size[1], 2), -fdiv(size[2], 2)];
+  return !blob || blob.length < 4 ? 0 : u32At(blob, 0);
 }

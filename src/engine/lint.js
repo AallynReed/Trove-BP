@@ -60,13 +60,6 @@ function floating(cells) {
 
 function attachmentChecks(kind, attach, [sx, sy, sz], cells) {
   const out = [];
-  if (!attach) {
-    if (NEEDS_ATTACHMENT.includes(kind)) {
-      out.push(finding('warning', 'This model stores no attachment point',
-        "Older blueprints (format v3/v4) don't record an origin, so there's nothing to check and nothing to show. The game positions these by other means."));
-    }
-    return out;
-  }
   const [ax, ay, az] = attach;
   if (['melee', 'staff', 'bow', 'spear', 'gun', 'fist'].includes(kind) && !cells.has(ax, ay, az)) {
     out.push(finding('warning', "The attachment point isn't on a voxel",
@@ -136,7 +129,7 @@ export function check(doc, kindIn) {
   }
   const dark = [];
   doc.voxels.forEach((v, i) => {
-    if (!isProcedural(v.ty, v.r, v.g, v.b) && Math.min(v.r, v.g, v.b) + Math.max(v.r, v.g, v.b) < 20) dark.push(i);
+    if (!isProcedural(v.ty) && Math.min(v.r, v.g, v.b) + Math.max(v.r, v.g, v.b) < 20) dark.push(i);
   });
   if (dark.length) {
     findings.push(finding('error', `${commas(dark.length)} voxel${plural(dark.length)} almost black`,
@@ -153,7 +146,7 @@ export function check(doc, kindIn) {
 
   const satisfied = ["A blueprint stores one material per voxel, so alpha-on-solid and specular-on-glass - two of the classic .qb mistakes - can't happen here."];
   if (!findings.some((f) => f.title.endsWith('almost black'))) satisfied.push('No near-black voxels.');
-  if (attach && NEEDS_ATTACHMENT.includes(kind)) satisfied.push(`Attachment point recorded at (${attach[0]}, ${attach[1]}, ${attach[2]}).`);
+  if (NEEDS_ATTACHMENT.includes(kind)) satisfied.push(`Attachment point recorded at (${attach[0]}, ${attach[1]}, ${attach[2]}).`);
   const count = (l) => findings.filter((f) => f.level === l).length;
   return { kind, attachment: attach, findings, satisfied, counts: { error: count('error'), warning: count('warning'), info: count('info') } };
 }
