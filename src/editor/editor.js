@@ -502,6 +502,9 @@ function reshade(i, payload) {
   d.spec[i] = m[5];
 }
 
+function lookOf(d, i) { return [d.kind[i], d.level[i], d.spec[i]]; }
+function setLook(d, i, look) { d.kind[i] = look[0]; d.level[i] = look[1]; d.spec[i] = look[2]; }
+
 function applyTo(i, change, batch) {
   var d = state.data;
   var wantsColour = change.rgb !== undefined;
@@ -510,7 +513,7 @@ function applyTo(i, change, batch) {
   var canMaterial = wantsMaterial && d.edit[i];
   if (!canColour && !canMaterial) return false;
 
-  batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i] });
+  batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i], look: lookOf(d, i) });
   if (canColour) d.rgb[i] = change.rgb;
   if (canMaterial) { d.type[i] = change.type; d.w[i] = change.w; }
   reshade(i);
@@ -520,7 +523,7 @@ function applyTo(i, change, batch) {
 function eraseVoxel(i, batch) {
   var d = state.data;
   if (!d.live[i]) return false;
-  batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: 1 });
+  batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: 1, look: lookOf(d, i) });
   d.live[i] = 0;
   return true;
 }
@@ -529,7 +532,7 @@ function addVoxel(x, y, z, batch) {
   var d = state.data;
   for (var i = 0; i < d.count; i++) {
     if (d.x[i] === x && d.y[i] === y && d.z[i] === z) {
-      batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i] });
+      batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i], look: lookOf(d, i) });
       d.live[i] = 1;
       d.rgb[i] = state.paint.rgb;
       d.type[i] = state.paint.type;
@@ -557,7 +560,7 @@ function addVoxelAt(v, batch) {
   var key = v.x + ',' + v.y + ',' + v.z;
   var i = state.index.get(key);
   if (i !== undefined) {
-    batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i] });
+    batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i], look: lookOf(d, i) });
     d.live[i] = 1; d.rgb[i] = v.rgb; d.type[i] = v.type; d.w[i] = v.w;
     reshade(i);
     return i;
@@ -873,7 +876,7 @@ function snapshot(docu, batch) {
   var d = docu.payload;
   return batch.map(function (rec) {
     var i = rec.index;
-    return { index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i] };
+    return { index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i], look: lookOf(d, i) };
   });
 }
 
@@ -905,7 +908,7 @@ function applyBatch(docu, batch) {
       continue;
     }
     d.rgb[i] = rec.rgb; d.type[i] = rec.type; d.w[i] = rec.w; d.live[i] = rec.live;
-    reshade(i, d);
+    setLook(d, i, rec.look);
   }
 
   if (docu !== active()) {
@@ -932,7 +935,7 @@ function revertAll() {
     if (orig < 0) { d.live[i] = 0; continue; }
     d.rgb[i] = b.rgb[orig]; d.type[i] = b.type[orig]; d.w[i] = b.w[orig];
     d.live[i] = 1;
-    reshade(i);
+    setLook(d, i, lookOf(b, orig));
   }
 
   state.history.length = 0;
@@ -1113,7 +1116,8 @@ function makeDoc(file, payload, extra) {
     id: 'D' + (state.docSeq++),
     file: file,
     payload: payload,
-    base: { rgb: payload.rgb.slice(), type: payload.type.slice(), w: payload.w.slice() },
+    base: { rgb: payload.rgb.slice(), type: payload.type.slice(), w: payload.w.slice(),
+      kind: payload.kind.slice(), level: payload.level.slice(), spec: payload.spec.slice() },
     origin: origin,
     history: [],
     redo: [],
