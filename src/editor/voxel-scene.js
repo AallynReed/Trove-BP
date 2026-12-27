@@ -47,6 +47,7 @@ function build(THREE, opts) {
     data = next;
     disposeMeshes();
     meshes = VoxelMesh.build(THREE, data, {
+      undrawn: true,
       lightDir: [0.7, 1.0, 0.55],
       onReady: function () { request(); },
     });

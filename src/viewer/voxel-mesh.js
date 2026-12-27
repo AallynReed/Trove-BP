@@ -9,10 +9,19 @@ var FACES = [
   [0, 0, -1, 0, 1, 0, 1, 0, 0]
 ];
 
+var TOP = 2, BOTTOM = 3;
+
 // Past this many cells the bounding box is mostly air, so index by key instead.
 var MAX_CELLS = 16 << 20;
 
-function isOpaque(kind) { return kind === 0 || kind === 2; }
+// Kinds as in engine/kinds.js. Only solid blocks hide what is behind them and darken the corners around them.
+var GLASS = 1, GLOW = 2, GLOW_GLASS = 3, LIQUID = 4, UNDRAWN = 5;
+function isOpaque(kind) { return kind === 0 || kind === GLOW; }
+function isGlass(kind) { return kind === GLASS || kind === GLOW_GLASS; }
+
+// For each finish, its place in the specular atlas and how tight the highlight is, as the game has them.
+var FINISH = [17, 57, 92, 110, 131, 187, 192, 224].map(function (v) { return v / 255 * 8; });
+var GLASS_FINISH = 2;
 
 var BRDF_MAP = { value: null };
 var _brdfWaiters = [];
@@ -147,22 +156,35 @@ function setBrdfMap(THREE, width, height, rgba) {
 
 function hasBrdfMap() { return !!BRDF_MAP.value; }
 
-// Glass opacity is (level / 255)^2; glow is the shader's own glow term.
+// Glow is the shader's own glow term. Blocks that the game never draws are only shown as ghosts, in the editor.
 function makeMaterial(THREE, kind, level, spec) {
-  var L = ensureLight(THREE), glass = (kind === 1 || kind === 3);
+  var L = ensureLight(THREE), glass = isGlass(kind), ghost = kind === UNDRAWN;
+  var tile = FINISH[glass ? GLASS_FINISH : (spec || 0)];
+  if (kind === LIQUID && !spec) tile = 0;
   return new THREE.ShaderMaterial({
     uniforms: {
       kBrdfMap: L.kBrdfMap, kSun: L.kSun, kSunSpec: L.kSunSpec,
       kAmbient: L.kAmbient, kSunDir: L.kSunDir,
-      kTile: { value: kind === 0 ? (spec || 0) : 0 },
-      kGlow: { value: (kind === 2 || kind === 3) ? 1 : 0 },
-      kOpacity: { value: glass ? Math.pow((level || 255) / 255, 2) : 1 },
+      kTile: { value: tile },
+      kGlow: { value: (kind === GLOW || kind === GLOW_GLASS) ? 1 : 0 },
+      kOpacity: { value: glass ? (level || 255) / 255 : ghost ? 0.35 : 1 },
     },
     vertexShader: VERT,
     fragmentShader: FRAG,
-    transparent: glass,
-    depthWrite: !glass,
+    transparent: glass || ghost,
+    depthWrite: !glass && !ghost,
+    depthFunc: glass ? THREE.EqualDepth : THREE.LessEqualDepth,
   });
+}
+
+// The game fills in the depth of all glass first, so only the pane nearest to the eye is seen.
+function makeDepthMaterial(THREE, material) {
+  var m = material.clone();
+  m.uniforms = material.uniforms;
+  m.colorWrite = false;
+  m.depthWrite = true;
+  m.depthFunc = THREE.LessEqualDepth;
+  return m;
 }
 
 // Which voxel sits at each cell, so a face can ask its neighbour's kind.
@@ -202,17 +224,47 @@ function build(THREE, part, opts) {
   var at = occupancy(X, Y, Z, n);
   var kindOf = function (i) { return KIND ? (KIND[i] || 0) : 0; };
   var groupOf = function (i, k) {
-    return k + ':' + ((k === 1 || k === 3) ? (LVL ? LVL[i] : 255) : 255)
-             + ':' + (k === 0 && SPEC ? (SPEC[i] || 0) : 0);
+    return k + ':' + (isGlass(k) && LVL ? LVL[i] : 255)
+             + ':' + ((k === 0 || k === LIQUID) && SPEC ? (SPEC[i] || 0) : 0);
   };
+
+  var solidAt = function (x, y, z) { var nb = at(x, y, z); return nb !== 0 && isOpaque(kindOf(nb - 1)); };
+
+  // A corner is as dark as the solid blocks in front of it say: the two beside it, the one across and the face's own.
+  function shadeOf(x, y, z, F, su, sv) {
+    x += F[0]; y += F[1]; z += F[2];
+    var a = solidAt(x + F[3] * su, y + F[4] * su, z + F[5] * su);
+    var b = solidAt(x + F[6] * sv, y + F[7] * sv, z + F[8] * sv);
+    if (a && b) return 0.7;
+    var across = solidAt(x + F[3] * su + F[6] * sv, y + F[4] * su + F[7] * sv, z + F[5] * su + F[8] * sv);
+    return 1 - 0.075 * (a + b + across + solidAt(x, y, z));
+  }
+
+  // Liquids are half as high as other blocks, unless they are marked or lie under another liquid.
+  function isHigh(i, above) {
+    return LVL && LVL[i] === 255 || above !== 0 && kindOf(above - 1) === LIQUID && !sameLiquid(i, above - 1);
+  }
+  function sameLiquid(i, j) { return kindOf(j) === LIQUID && (!RGB || RGB[i] === RGB[j]); }
+
+  // [bottom, top] of a liquid's face, or null where it isn't seen.
+  function liquidFace(i, f, nb) {
+    var high = isHigh(i, at(X[i], Y[i] + 1, Z[i]));
+    var top = f === TOP, side = f !== TOP && f !== BOTTOM;
+    if (nb && sameLiquid(i, nb - 1)) return high && side && !(LVL && LVL[nb - 1] === 255) ? [0.5, 1] : null;
+    var k = nb ? kindOf(nb - 1) : -1;
+    if (nb && (isOpaque(k) || k === GLASS) && !(top && !high)) return null;
+    return [0, high ? 1 : 0.5];
+  }
 
   var mask = new Uint8Array(n), counts = {}, i, f;
   for (i = 0; i < n; i++) {
-    var k = kindOf(i), opaque = isOpaque(k), bits = 0, drawn = 0;
+    var k = kindOf(i), glass = isGlass(k), bits = 0, drawn = 0;
+    if (k === UNDRAWN && !opts.undrawn) continue;
     for (f = 0; f < 6; f++) {
       var F = FACES[f], nb = at(X[i] + F[0], Y[i] + F[1], Z[i] + F[2]);
-      // Draw a face with nothing beside it, or an opaque face beside glass; glass never draws against a neighbour.
-      var draw = nb === 0 ? true : (opaque && !isOpaque(kindOf(nb - 1)));
+      var near = nb === 0 ? -1 : kindOf(nb - 1);
+      var draw = k === LIQUID ? !!liquidFace(i, f, nb)
+        : !(isOpaque(near) || glass && k === near || k === UNDRAWN && near === UNDRAWN);
       if (draw) { bits |= 1 << f; drawn++; }
     }
     mask[i] = bits;
@@ -239,6 +291,9 @@ function build(THREE, part, opts) {
       var ux = F[3] * 0.5, uy = F[4] * 0.5, uz = F[5] * 0.5;
       var vx = F[6] * 0.5, vy = F[7] * 0.5, vz = F[8] * 0.5;
       var base = b.v / 3, p = b.v;
+      var s0 = shadeOf(x, y, z, F, -1, -1), s1 = shadeOf(x, y, z, F, 1, -1);
+      var s2 = shadeOf(x, y, z, F, 1, 1), s3 = shadeOf(x, y, z, F, -1, 1);
+      var shades = [s0, s1, s2, s3];
 
       b.pos[p] = fx - ux - vx; b.pos[p + 1] = fy - uy - vy; b.pos[p + 2] = fz - uz - vz;
       b.pos[p + 3] = fx + ux - vx; b.pos[p + 4] = fy + uy - vy; b.pos[p + 5] = fz + uz - vz;
@@ -246,16 +301,23 @@ function build(THREE, part, opts) {
       b.pos[p + 9] = fx - ux + vx; b.pos[p + 10] = fy - uy + vy; b.pos[p + 11] = fz - uz + vz;
       for (var j = 0; j < 4; j++) {
         b.nor[p + j * 3] = F[0]; b.nor[p + j * 3 + 1] = F[1]; b.nor[p + j * 3 + 2] = F[2];
-        b.col[p + j * 3] = cr; b.col[p + j * 3 + 1] = cg; b.col[p + j * 3 + 2] = cb;
+        b.col[p + j * 3] = cr * shades[j]; b.col[p + j * 3 + 1] = cg * shades[j]; b.col[p + j * 3 + 2] = cb * shades[j];
+      }
+      if (kindOf(i) === LIQUID) {
+        var span = liquidFace(i, f, at(x + F[0], y + F[1], z + F[2]));
+        for (j = 1; j < 12; j += 3) b.pos[p + j] = y - 0.5 + (b.pos[p + j] > y ? span[1] : span[0]);
       }
       b.v += 12;
-      b.idx[b.t] = base; b.idx[b.t + 1] = base + 1; b.idx[b.t + 2] = base + 2;
-      b.idx[b.t + 3] = base; b.idx[b.t + 4] = base + 2; b.idx[b.t + 5] = base + 3;
+      // The square is cut between its two brighter corners.
+      var cut = s1 + s3 > s0 + s2 ? 1 : 0;
+      b.idx[b.t] = base + cut; b.idx[b.t + 1] = base + cut + 1; b.idx[b.t + 2] = base + cut + 2;
+      b.idx[b.t + 3] = base + cut; b.idx[b.t + 4] = base + cut + 2; b.idx[b.t + 5] = base + (cut + 3) % 4;
       b.t += 6;
     }
   }
 
-  return Object.keys(buffers).map(function (g) {
+  var out = [];
+  Object.keys(buffers).forEach(function (g) {
     var b = buffers[g], kv = g.split(':'), k = +kv[0], lv = +kv[1], sp = +kv[2];
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(b.pos, 3));
@@ -264,9 +326,15 @@ function build(THREE, part, opts) {
     geo.setIndex(new THREE.BufferAttribute(b.idx, 1));
     geo.computeBoundingSphere();
     var mesh = new THREE.Mesh(geo, makeMaterial(THREE, k, lv, sp));
-    if (k === 1 || k === 3) mesh.renderOrder = 1;
-    return mesh;
+    if (isGlass(k)) {
+      var depth = new THREE.Mesh(geo, makeDepthMaterial(THREE, mesh.material));
+      depth.renderOrder = 1;
+      out.push(depth);
+      mesh.renderOrder = 2;
+    } else if (k === UNDRAWN) mesh.renderOrder = 3;
+    out.push(mesh);
   });
+  return out;
 }
 
 export var VoxelMesh = {
